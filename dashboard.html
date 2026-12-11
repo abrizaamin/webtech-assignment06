@@ -1,0 +1,130 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>HisaabSplit - Dashboard</title>
+  <link rel="stylesheet" href="style.css" />
+  <script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2"></script>
+</head>
+<body>
+  <header class="topbar">
+    <div class="topbar-inner">
+      <a href="dashboard.html" class="brand">HisaabSplit</a>
+      <div class="row">
+        <span id="user-greeting" class="muted"></span>
+        <button id="logout-btn" class="btn btn-outline btn-sm">Logout</button>
+      </div>
+    </div>
+  </header>
+
+  <main class="container">
+    <div id="msg-box" class="alert hidden"></div>
+
+    <div class="grid-2">
+      <div class="card">
+        <h3 style="margin-top:0;">Create a New Group</h3>
+        <form id="create-group-form" class="row">
+          <input type="text" id="new-group-name" required placeholder="e.g., Hostel Room 12" />
+          <button type="submit" class="btn">Create</button>
+        </form>
+      </div>
+
+      <div class="card">
+        <h3 style="margin-top:0;">Join with Invite Code</h3>
+        <form id="join-group-form" class="row">
+          <input type="text" id="invite-code" required placeholder="e.g., AB12CD" style="text-transform:uppercase;" />
+          <button type="submit" class="btn btn-dark">Join</button>
+        </form>
+      </div>
+    </div>
+
+    <div class="card">
+      <h3 style="margin-top:0;">Your Groups</h3>
+      <div id="groups-list" class="muted">Loading groups...</div>
+    </div>
+  </main>
+
+  <script src="config.js"></script>
+  <script>
+    let currentUser = null;
+
+    async function init() {
+      const { data } = await db.auth.getUser();
+      if (!data.user) return (window.location.href = 'index.html');
+      currentUser = data.user;
+
+      const { data: profile } = await db.from('profiles').select('name').eq('id', currentUser.id).single();
+      document.getElementById('user-greeting').textContent = `Hi, ${profile?.name || currentUser.email}`;
+      loadGroups();
+    }
+
+    async function loadGroups() {
+      const { data: rows } = await db
+        .from('group_members')
+        .select('group_id, groups(id, name, invite_code)')
+        .eq('user_id', currentUser.id);
+
+      const container = document.getElementById('groups-list');
+      if (!rows || rows.length === 0) {
+        container.innerHTML = '<p class="muted">No groups yet. Create one above or join with a code!</p>';
+        return;
+      }
+
+      container.innerHTML = rows.map(r => {
+        const g = r.groups;
+        return `
+          <div class="list-item">
+            <div>
+              <strong>${g.name}</strong>
+              <span class="badge" style="margin-left:8px;">Code: ${g.invite_code}</span>
+            </div>
+            <a href="group.html?id=${g.id}" class="btn btn-sm" style="text-decoration:none;">Open →</a>
+          </div>
+        `;
+      }).join('');
+    }
+
+    document.getElementById('create-group-form').addEventListener('submit', async (e) => {
+      e.preventDefault();
+      const name = document.getElementById('new-group-name').value.trim();
+      const code = Math.random().toString(36).substring(2, 8).toUpperCase();
+
+      const { data: group, error } = await db
+        .from('groups')
+        .insert({ name, invite_code: code, created_by: currentUser.id })
+        .select()
+        .single();
+
+      if (error) return showMsg(error.message);
+      await db.from('group_members').insert({ group_id: group.id, user_id: currentUser.id });
+      document.getElementById('new-group-name').value = '';
+      loadGroups();
+    });
+
+    document.getElementById('join-group-form').addEventListener('submit', async (e) => {
+      e.preventDefault();
+      const code = document.getElementById('invite-code').value.trim().toUpperCase();
+      const { data: group } = await db.from('groups').select('id').eq('invite_code', code).single();
+
+      if (!group) return showMsg('Invalid invite code.');
+      await db.from('group_members').insert({ group_id: group.id, user_id: currentUser.id });
+      document.getElementById('invite-code').value = '';
+      loadGroups();
+    });
+
+    document.getElementById('logout-btn').addEventListener('click', async () => {
+      await db.auth.signOut();
+      window.location.href = 'index.html';
+    });
+
+    function showMsg(txt) {
+      const box = document.getElementById('msg-box');
+      box.textContent = txt;
+      box.classList.remove('hidden');
+    }
+
+    init();
+  </script>
+</body>
+</html>

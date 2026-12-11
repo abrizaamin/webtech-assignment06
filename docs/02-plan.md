@@ -180,3 +180,6 @@ I worked out the answers on paper first. Later I will run the same inputs throug
 - Input: Ali pays PKR 1,000 for Sara only (Exact: Sara 1000). Sara pays PKR 1,000 for Usman only (Exact: Usman 1000). Usman pays PKR 1,000 for Ali only (Exact: Ali 1000).
 - By hand: Ali is `+1000 - 1000 = 0`, Sara is `+1000 - 1000 = 0`, and Usman is `+1000 - 1000 = 0`.
 - Expected: all net balances are `0` and the suggested payments list is empty (`[]`), so everyone is settled.
+
+## Stack Adjustment Note
+Switched the frontend implementation from Next.js/TypeScript to plain HTML, CSS, and vanilla JavaScript (using the Supabase JS CDN) so every frontend file is straightforward to read, debug, and explain without build-step complexity.

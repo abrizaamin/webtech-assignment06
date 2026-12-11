@@ -1,0 +1,76 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>HisaabSplit - Login</title>
+  <link rel="stylesheet" href="style.css" />
+  <script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2"></script>
+</head>
+<body>
+  <div class="card auth-box">
+    <div class="brand">HisaabSplit</div>
+    <h2 id="form-title">Welcome Back</h2>
+    <p class="muted">Split hostel, trip, and lunch bills cleanly.</p>
+    <div id="error-box" class="alert hidden"></div>
+
+    <form id="auth-form">
+      <div id="name-field" class="hidden">
+        <label>Full Name</label>
+        <input type="text" id="name" placeholder="e.g., Ali Raza" />
+      </div>
+      <label>Email</label>
+      <input type="email" id="email" required placeholder="you@example.com" />
+      <label>Password</label>
+      <input type="password" id="password" required minlength="6" placeholder="Min 6 characters" />
+      <button type="submit" class="btn" style="width:100%; margin-top:16px;" id="submit-btn">Log In</button>
+    </form>
+
+    <p class="muted" style="text-align:center; margin-top:16px;">
+      <span id="toggle-text">Don't have an account?</span>
+      <a href="#" id="toggle-link" style="color:#059669; font-weight:600;">Sign Up</a>
+    </p>
+  </div>
+
+  <script src="config.js"></script>
+  <script>
+    let isSignUp = false;
+
+    db.auth.getUser().then(({ data }) => {
+      if (data.user) window.location.href = 'dashboard.html';
+    });
+
+    document.getElementById('toggle-link').addEventListener('click', (e) => {
+      e.preventDefault();
+      isSignUp = !isSignUp;
+      document.getElementById('form-title').textContent = isSignUp ? 'Create Account' : 'Welcome Back';
+      document.getElementById('submit-btn').textContent = isSignUp ? 'Sign Up' : 'Log In';
+      document.getElementById('toggle-text').textContent = isSignUp ? 'Already have an account?' : "Don't have an account?";
+      document.getElementById('toggle-link').textContent = isSignUp ? 'Log In' : 'Sign Up';
+      document.getElementById('name-field').classList.toggle('hidden', !isSignUp);
+      document.getElementById('error-box').classList.add('hidden');
+    });
+
+    document.getElementById('auth-form').addEventListener('submit', async (e) => {
+      e.preventDefault();
+      const errBox = document.getElementById('error-box');
+      errBox.classList.add('hidden');
+
+      const email = document.getElementById('email').value.trim();
+      const password = document.getElementById('password').value;
+      const name = document.getElementById('name').value.trim();
+
+      const res = isSignUp
+        ? await db.auth.signUp({ email, password, options: { data: { name: name || email.split('@')[0] } } })
+        : await db.auth.signInWithPassword({ email, password });
+
+      if (res.error) {
+        errBox.textContent = res.error.message;
+        errBox.classList.remove('hidden');
+      } else {
+        window.location.href = 'dashboard.html';
+      }
+    });
+  </script>
+</body>
+</html>
